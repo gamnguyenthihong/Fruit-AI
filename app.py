@@ -2,10 +2,8 @@ import streamlit as st
 import tensorflow as tf
 import numpy as np
 from PIL import Image
-
-# ==============================
-# 1. CAU HINH
-# ==============================
+import requests
+import os
 
 st.set_page_config(
     page_title="Fruit AI",
@@ -26,10 +24,9 @@ ten_tieng_viet = {
 
 nguong = 0.8
 
-# ==============================
-# 2. CSS GIAO DIEN
-# ==============================
+link_model = "https://github.com/gamnguyenthihong/Fruit-AI/releases/download/v1.0/CNN_Fruit_Classifier.keras"
 
+# CSS giao dien
 st.markdown("""
 <style>
 .stApp {
@@ -52,7 +49,6 @@ st.markdown("""
 .hero h1 {
     color: #183b32;
     font-size: 42px;
-    margin-bottom: 10px;
 }
 
 .hero p {
@@ -86,20 +82,33 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==============================
-# 3. TAI MO HINH
-# ==============================
-
+# Tai mo hinh tu GitHub Release
 @st.cache_resource
 def tai_mo_hinh():
-    return tf.keras.models.load_model("CNN_Fruit_Classifier.keras")
+
+    ten_file = "CNN_Fruit_Classifier.keras"
+
+    if not os.path.exists(ten_file):
+
+        with st.spinner("Đang tải mô hình AI..."):
+
+            response = requests.get(link_model, stream=True)
+            response.raise_for_status()
+
+            with open(ten_file, "wb") as file:
+
+                for chunk in response.iter_content(chunk_size=8192):
+
+                    if chunk:
+                        file.write(chunk)
+
+    model = tf.keras.models.load_model(ten_file)
+
+    return model
 
 model = tai_mo_hinh()
 
-# ==============================
-# 4. HEADER
-# ==============================
-
+# Header
 st.markdown("""
 <div class="hero">
     <h1>🍓 Fruit AI</h1>
@@ -113,20 +122,13 @@ st.markdown("""
 st.markdown("### 🔍 Nhận diện trái cây")
 st.write("Tải lên một hình ảnh để hệ thống phân tích và dự đoán.")
 
-# ==============================
-# 5. KHU VUC TAI ANH
-# ==============================
-
+# Tai anh
 anh_tai_len = st.file_uploader(
     "Chọn ảnh trái cây",
-    type=["jpg", "jpeg", "png"],
-    help="Hỗ trợ ảnh JPG, JPEG và PNG."
+    type=["jpg", "jpeg", "png"]
 )
 
-# ==============================
-# 6. XU LY VA DU DOAN
-# ==============================
-
+# Du doan
 if anh_tai_len is not None:
 
     anh_goc = Image.open(anh_tai_len).convert("RGB")
@@ -138,13 +140,11 @@ if anh_tai_len is not None:
         st.markdown("### 🖼️ Ảnh đầu vào")
         st.image(anh_goc, use_container_width=True)
 
-    # Xu ly anh
     anh = anh_goc.resize((100, 100))
     anh = np.array(anh, dtype=np.float32)
     anh = anh / 255.0
     anh = np.expand_dims(anh, axis=0)
 
-    # Du doan
     du_doan = model.predict(anh, verbose=0)[0]
 
     vi_tri = np.argmax(du_doan)
@@ -161,9 +161,7 @@ if anh_tai_len is not None:
 
             st.warning("Không đủ độ tin cậy để đưa ra kết luận.")
 
-            st.markdown(
-                f"**Dự đoán gần nhất:** {ten_viet}"
-            )
+            st.write("Dự đoán gần nhất:", ten_viet)
 
             st.metric(
                 "Độ tin cậy",
@@ -187,10 +185,6 @@ if anh_tai_len is not None:
                 f"{do_tin_cay * 100:.2f}%"
             )
 
-        # ==============================
-        # 7. XAC SUAT 6 LOP
-        # ==============================
-
         st.markdown("### 📈 Xác suất từng loại quả")
 
         for i in range(len(loai_qua)):
@@ -198,15 +192,9 @@ if anh_tai_len is not None:
             ten = ten_tieng_viet[loai_qua[i]]
             xac_suat = float(du_doan[i])
 
-            st.write(
-                f"{ten}: {xac_suat * 100:.2f}%"
-            )
+            st.write(f"{ten}: {xac_suat * 100:.2f}%")
 
             st.progress(xac_suat)
-
-# ==============================
-# 8. FOOTER
-# ==============================
 
 st.markdown("""
 <div class="footer">
