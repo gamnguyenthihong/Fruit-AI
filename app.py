@@ -3,62 +3,29 @@ import streamlit as st
 import tensorflow as tf
 import numpy as np
 from PIL import Image
+import os
+
 
 # ==========================================
-# 1. CAU HINH
+# 1. CAU HINH GIAO DIEN
 # ==========================================
 
 st.set_page_config(
-    page_title="Fruit AI - Smart Recognition",
+    page_title="Fruit AI",
     page_icon="🍓",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
-
-loai_qua = [
-    "Apple", "Banana", "Grape",
-    "Mango", "Orange", "Strawberry"
-]
-
-ten_tieng_viet = {
-    "Apple": "Táo",
-    "Banana": "Chuối",
-    "Grape": "Nho",
-    "Mango": "Xoài",
-    "Orange": "Cam",
-    "Strawberry": "Dâu tây"
-}
-
-bieu_tuong = {
-    "Apple": "🍎",
-    "Banana": "🍌",
-    "Grape": "🍇",
-    "Mango": "🥭",
-    "Orange": "🍊",
-    "Strawberry": "🍓"
-}
-
-nguong = 0.8
-
-# ==========================================
-# 2. CSS GIAO DIEN
-# ==========================================
 
 st.markdown("""
 <style>
 
-/* Tong the */
+/* Nen trang */
 .stApp {
-    background: #F6F9F6;
-    color: #24372D;
+    background: #f4f7fb;
 }
 
-.block-container {
-    max-width: 1200px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-
-/* An menu mac dinh */
+/* An thanh dieu huong mac dinh */
 #MainMenu {
     visibility: hidden;
 }
@@ -67,412 +34,500 @@ footer {
     visibility: hidden;
 }
 
-header {
-    background: transparent;
+/* Giam khoang trong */
+.block-container {
+    max-width: 1100px;
+    padding-top: 1.5rem;
+    padding-bottom: 1rem;
 }
 
-/* Header */
-.top-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 25px;
-    background: white;
-    border: 1px solid #E6EEE7;
-    border-radius: 16px;
-    margin-bottom: 28px;
-}
-
-.logo {
-    font-size: 25px;
-    font-weight: 800;
-    color: #247A50;
-}
-
-.logo span {
-    color: #E99B45;
-}
-
-/* Hero */
-.hero {
-    background: linear-gradient(120deg, #DFF3E5, #F2F8E9);
-    padding: 40px;
-    border-radius: 25px;
-    margin-bottom: 30px;
-    border: 1px solid #DCEBDD;
-}
-
-.hero-tag {
-    display: inline-block;
-    background: white;
-    color: #247A50;
-    padding: 7px 15px;
-    border-radius: 30px;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-.hero h1 {
-    font-size: 42px;
-    color: #174C35;
-    margin-top: 18px;
-    margin-bottom: 10px;
-}
-
-.hero p {
-    color: #64766B;
-    font-size: 17px;
-    line-height: 1.7;
-}
-
-/* Section title */
-.section-title {
-    font-size: 24px;
-    font-weight: 750;
-    color: #244B36;
-    margin-top: 20px;
-    margin-bottom: 8px;
-}
-
-.section-desc {
-    color: #849187;
-    font-size: 14px;
-    margin-bottom: 20px;
-}
-
-/* Card */
-.card {
-    background: white;
-    border: 1px solid #E5ECE6;
-    border-radius: 20px;
-    padding: 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 5px 20px rgba(35, 80, 50, 0.04);
-}
-
-.card-title {
-    font-size: 18px;
-    font-weight: bold;
-    color: #315C43;
-    margin-bottom: 15px;
-}
-
-/* Result */
-.result-card {
-    background: linear-gradient(135deg, #E8F7EC, #F7FCF7);
-    border: 1px solid #CFE9D5;
-    border-radius: 20px;
-    padding: 25px;
+/* Tieu de */
+.main-title {
     text-align: center;
-}
-
-.result-icon {
-    font-size: 45px;
-}
-
-.result-name {
-    color: #247A50;
-    font-size: 35px;
+    color: #173b57;
+    font-size: 36px;
     font-weight: 800;
+    margin-bottom: 3px;
+}
+
+.sub-title {
+    text-align: center;
+    color: #718096;
+    font-size: 15px;
+    margin-bottom: 22px;
+}
+
+/* Khung noi dung */
+.main-card {
+    background: white;
+    border-radius: 20px;
+    padding: 22px;
+    border: 1px solid #e5edf5;
+    box-shadow: 0 5px 22px rgba(30, 60, 90, 0.06);
+}
+
+/* Tieu de khu vuc */
+.section-title {
+    color: #234b68;
+    font-size: 19px;
+    font-weight: 750;
+    margin-bottom: 12px;
+}
+
+/* Ket qua */
+.result-card {
+    background: #f0f7ff;
+    border: 1px solid #d9eafa;
+    border-radius: 15px;
+    padding: 17px;
     margin-top: 10px;
 }
 
+.result-name {
+    color: #174b75;
+    font-size: 27px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
 .result-label {
-    color: #718477;
+    color: #64748b;
     font-size: 13px;
 }
 
-/* Confidence */
-.confidence {
-    background: white;
-    padding: 18px;
-    border-radius: 16px;
-    border: 1px solid #E7EEE8;
-    margin-top: 15px;
-}
-
-.confidence-value {
-    color: #247A50;
-    font-size: 27px;
-    font-weight: bold;
-}
-
-/* Metric */
-div[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #E5ECE6;
-    padding: 15px;
-    border-radius: 15px;
-}
-
-/* Progress */
-div[data-testid="stProgressBar"] > div {
-    background-color: #E9F0EA;
-    border-radius: 20px;
-}
-
-div[data-testid="stProgressBar"] > div > div {
-    background: linear-gradient(90deg, #43A66C, #83C98C);
-    border-radius: 20px;
-}
-
-/* Upload */
-div[data-testid="stFileUploader"] {
-    background: white;
-    border: 2px dashed #B8D8BF;
-    border-radius: 18px;
-    padding: 20px;
-}
-
-/* Footer */
+/* Chan trang */
 .footer {
     text-align: center;
-    padding: 30px;
-    color: #8B998F;
-    font-size: 13px;
-    border-top: 1px solid #E6ECE7;
-    margin-top: 50px;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 18px;
 }
 
-.footer strong {
-    color: #368458;
+/* Nut bam */
+.stButton button {
+    border-radius: 10px;
+    height: 43px;
+    font-weight: 650;
 }
 
-/* Responsive */
-@media(max-width: 768px) {
-    .hero {
-        padding: 25px;
-    }
-
-    .hero h1 {
-        font-size: 30px;
-    }
-
-    .result-name {
-        font-size: 28px;
-    }
+/* Hop tai anh */
+[data-testid="stFileUploader"] {
+    background: #f8fbff;
+    border: 1px dashed #a8c6df;
+    border-radius: 13px;
+    padding: 10px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
+
 # ==========================================
-# 3. TAI MO HINH
+# 2. DUONG DAN FILE
+# ==========================================
+
+MODEL_PATH = "CNN_Fruit_Classifier.keras"
+CONFIG_PATH = "fruit_ood_config.npz"
+
+
+# ==========================================
+# 3. TAI MO HINH VA CAU HINH
 # ==========================================
 
 @st.cache_resource
-def tai_mo_hinh():
-    return tf.keras.models.load_model(
-        "CNN_Fruit_Classifier.keras"
+def load_system():
+
+    model = tf.keras.models.load_model(
+        MODEL_PATH,
+        compile=False
     )
 
-model = tai_mo_hinh()
+    config = np.load(
+        CONFIG_PATH,
+        allow_pickle=False
+    )
+
+    class_means = config["class_means"]
+    inverse_covariance = config["inverse_covariance"]
+
+    threshold_softmax = float(
+        config["threshold_softmax"]
+    )
+
+    threshold_mahalanobis = float(
+        config["threshold_mahalanobis"]
+    )
+
+    loai_qua = config["loai_qua"].tolist()
+
+    # Lay dac trung tu Dense 128
+    feature_model = tf.keras.Model(
+        inputs=model.input,
+        outputs=model.layers[-3].output
+    )
+
+    return (
+        model,
+        feature_model,
+        class_means,
+        inverse_covariance,
+        threshold_softmax,
+        threshold_mahalanobis,
+        loai_qua
+    )
+
 
 # ==========================================
-# 4. HEADER
+# 4. KIEM TRA FILE
 # ==========================================
 
-st.markdown("""
-<div class="top-header">
-    <div class="logo">🍓 Fruit<span>AI</span></div>
-    <div style="color:#718477;font-size:14px;">
-        SMART FRUIT RECOGNITION
-    </div>
-</div>
-""", unsafe_allow_html=True)
+if not os.path.exists(MODEL_PATH):
+    st.error("Khong tim thay file CNN_Fruit_Classifier.keras")
+    st.stop()
+
+if not os.path.exists(CONFIG_PATH):
+    st.error("Khong tim thay file fruit_ood_config.npz")
+    st.stop()
+
+
+# Tai he thong
+try:
+
+    (
+        model,
+        feature_model,
+        class_means,
+        inverse_covariance,
+        threshold_softmax,
+        threshold_mahalanobis,
+        loai_qua
+
+    ) = load_system()
+
+except Exception as e:
+
+    st.error("Khong the tai he thong: " + str(e))
+    st.stop()
+
 
 # ==========================================
-# 5. HERO
+# 5. HAM MAHALANOBIS
 # ==========================================
 
-st.markdown("""
-<div class="hero">
-    <div class="hero-tag">✦ ARTIFICIAL INTELLIGENCE</div>
-    <h1>Nhận diện trái cây thông minh</h1>
-    <p>
-        Khám phá công nghệ trí tuệ nhân tạo trong nhận diện
-        trái cây. Chỉ cần tải lên một hình ảnh, Fruit AI sẽ
-        phân tích và xác định loại quả bằng mô hình CNN.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+def tinh_mahalanobis(features):
 
-# ==========================================
-# 6. UPLOAD ANH
-# ==========================================
+    distances = []
 
-st.markdown("""
-<div class="section-title">🔍 Nhận diện trái cây</div>
-<div class="section-desc">
-    Tải lên hình ảnh để bắt đầu quá trình phân tích.
-</div>
-""", unsafe_allow_html=True)
+    for i in range(len(loai_qua)):
 
-anh_tai_len = st.file_uploader(
-    "📤 Chọn hình ảnh trái cây",
-    type=["jpg", "jpeg", "png"],
-    help="Hỗ trợ định dạng JPG, JPEG và PNG."
-)
+        diff = features - class_means[i]
 
-if anh_tai_len is not None:
-
-    anh_goc = Image.open(anh_tai_len).convert("RGB")
-
-    # ======================================
-    # 7. TIEN XU LY ANH
-    # ======================================
-
-    anh = anh_goc.resize((100, 100))
-    anh = np.array(anh, dtype=np.float32)
-    anh = anh / 255.0
-    anh = np.expand_dims(anh, axis=0)
-
-    # ======================================
-    # 8. DU DOAN
-    # ======================================
-
-    du_doan = model.predict(anh, verbose=0)[0]
-
-    vi_tri = np.argmax(du_doan)
-    do_tin_cay = float(du_doan[vi_tri])
-
-    ten_qua = loai_qua[vi_tri]
-    ten_viet = ten_tieng_viet[ten_qua]
-    icon = bieu_tuong[ten_qua]
-
-    st.markdown("---")
-
-    # ======================================
-    # 9. HIEN THI ANH VA KET QUA
-    # ======================================
-
-    cot1, cot2 = st.columns([1, 1], gap="large")
-
-    with cot1:
-
-        st.markdown("""
-        <div class="card-title">🖼️ Hình ảnh đầu vào</div>
-        """, unsafe_allow_html=True)
-
-        st.image(
-            anh_goc,
-            use_container_width=True
+        distance = np.einsum(
+            "nd,de,ne->n",
+            diff,
+            inverse_covariance,
+            diff
         )
 
-        st.caption("Hình ảnh được tải lên để phân tích.")
+        distances.append(distance)
 
-    with cot2:
+    return np.array(distances).T
 
-        st.markdown("""
-        <div class="card-title">✨ Kết quả nhận diện</div>
-        """, unsafe_allow_html=True)
 
-        if do_tin_cay >= nguong:
+# ==========================================
+# 6. HAM NHAN DIEN
+# ==========================================
 
-            st.markdown(f"""
-            <div class="result-card">
-                <div class="result-icon">{icon}</div>
-                <div class="result-label">
-                    LOẠI TRÁI CÂY ĐƯỢC NHẬN DIỆN
-                </div>
-                <div class="result-name">{ten_viet}</div>
-            </div>
-            """, unsafe_allow_html=True)
+def nhan_dien_qua(image):
+
+    # Resize anh
+    image_resize = image.resize((100, 100))
+
+    # Chuyen thanh mang so
+    image_array = np.array(
+        image_resize,
+        dtype=np.float32
+    )
+
+    # Them chieu batch
+    image_array = np.expand_dims(
+        image_array,
+        axis=0
+    )
+
+    # CNN du doan
+    probabilities = model.predict(
+        image_array,
+        verbose=0
+    )[0]
+
+    predicted_index = np.argmax(probabilities)
+
+    confidence = float(
+        np.max(probabilities)
+    )
+
+    ten_qua_du_doan = loai_qua[predicted_index]
+
+    # Trich xuat dac trung
+    features = feature_model.predict(
+        image_array,
+        verbose=0
+    )
+
+    # Tinh Mahalanobis
+    distances = tinh_mahalanobis(features)[0]
+
+    min_distance = float(
+        np.min(distances)
+    )
+
+    nearest_class = int(
+        np.argmin(distances)
+    )
+
+    # Kiem tra dieu kien OSR + OOD
+    if (
+        confidence >= threshold_softmax
+        and min_distance <= threshold_mahalanobis
+        and nearest_class == predicted_index
+    ):
+
+        ket_qua = ten_qua_du_doan
+        trang_thai = "Chap nhan"
+
+    else:
+
+        ket_qua = "Khong thuoc 6 nhom da nhan dien"
+        trang_thai = "Tu choi"
+
+    return {
+        "ten_qua": ten_qua_du_doan,
+        "ket_qua": ket_qua,
+        "confidence": confidence,
+        "distance": min_distance,
+        "trang_thai": trang_thai,
+        "probabilities": probabilities
+    }
+
+
+# ==========================================
+# 7. PHAN DAU GIAO DIEN
+# ==========================================
+
+st.markdown(
+    '<div class="main-title">🍓 Fruit AI</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="sub-title">'
+    'Hệ thống nhận diện trái cây thông minh '
+    'bằng CNN kết hợp OSR + OOD Detection'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+
+# ==========================================
+# 8. KHUNG NHAN DIEN CHINH
+# ==========================================
+
+with st.container(border=True):
+
+    col_left, col_right = st.columns(
+        [1, 1.15],
+        gap="large"
+    )
+
+    # --------------------------------------
+    # COT TRAI: TAI ANH
+    # --------------------------------------
+
+    with col_left:
+
+        st.markdown(
+            '<div class="section-title">📷 Hình ảnh đầu vào</div>',
+            unsafe_allow_html=True
+        )
+
+        uploaded_file = st.file_uploader(
+            "Tải ảnh trái cây lên",
+            type=["jpg", "jpeg", "png"],
+            help="Chọn ảnh JPG, JPEG hoặc PNG."
+        )
+
+        if uploaded_file is not None:
+
+            image = Image.open(
+                uploaded_file
+            ).convert("RGB")
+
+            st.image(
+                image,
+                caption="Ảnh đã tải lên",
+                use_container_width=True
+            )
 
         else:
 
-            st.warning(
-                "Độ tin cậy chưa đạt ngưỡng để đưa ra kết luận."
+            st.info(
+                "Hãy tải một hình ảnh lên để bắt đầu nhận diện."
             )
 
-            st.markdown(f"""
-            <div class="result-card">
-                <div class="result-icon">{icon}</div>
-                <div class="result-label">
-                    DỰ ĐOÁN CÓ XÁC SUẤT CAO NHẤT
-                </div>
-                <div class="result-name">{ten_viet}</div>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown("""
+            **Định dạng hỗ trợ:** JPG, JPEG, PNG
 
-        st.markdown(f"""
-        <div class="confidence">
-            <div class="result-label">ĐỘ TIN CẬY CỦA MÔ HÌNH</div>
-            <div class="confidence-value">
-                {do_tin_cay * 100:.2f}%
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+            **Kích thước xử lý:** 100 × 100 pixel
 
-    # ======================================
-    # 10. XAC SUAT CAC LOP
-    # ======================================
+            **Số nhóm nhận diện:** 6 loại quả
+            """)
 
-    st.markdown("---")
+    # --------------------------------------
+    # COT PHAI: KET QUA
+    # --------------------------------------
 
-    st.markdown("""
-    <div class="section-title">
-        📊 Phân tích xác suất
-    </div>
-    <div class="section-desc">
-        So sánh khả năng dự đoán của mô hình trên 6 loại trái cây.
-    </div>
-    """, unsafe_allow_html=True)
+    with col_right:
 
-    cot3, cot4 = st.columns([1, 1])
+        st.markdown(
+            '<div class="section-title">🔍 Kết quả nhận diện</div>',
+            unsafe_allow_html=True
+        )
 
-    with cot3:
+        if uploaded_file is None:
 
-        for i in range(len(loai_qua)):
+            st.info(
+                "Kết quả nhận diện sẽ xuất hiện tại đây."
+            )
 
-            ten = ten_tieng_viet[loai_qua[i]]
-            xac_suat = float(du_doan[i])
+        else:
+
+            with st.spinner("Đang phân tích hình ảnh..."):
+
+                ket_qua = nhan_dien_qua(image)
+
+            # Ket qua cuoi cung
+            if ket_qua["trang_thai"] == "Chap nhan":
+
+                st.success("✓ Hình ảnh được chấp nhận")
+
+            else:
+
+                st.error("✕ Hình ảnh bị từ chối")
+
+            st.markdown(
+                '<div class="result-card">',
+                unsafe_allow_html=True
+            )
+
+            st.markdown(
+                '<div class="result-label">'
+                'KẾT QUẢ CUỐI CÙNG'
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+            st.markdown(
+                '<div class="result-name">'
+                + ket_qua["ket_qua"]
+                + '</div>',
+                unsafe_allow_html=True
+            )
+
+            st.markdown(
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+            st.write("")
+
+            # Thong tin CNN
+            st.markdown("**Thông tin dự đoán của CNN**")
 
             st.write(
-                f"**{bieu_tuong[loai_qua[i]]} {ten}**"
+                "Loại quả CNN dự đoán:",
+                "**" + ket_qua["ten_qua"] + "**"
             )
 
-            st.progress(xac_suat)
-
-            st.caption(
-                f"Xác suất: {xac_suat * 100:.2f}%"
+            st.write(
+                "Độ tin cậy:",
+                "**"
+                + str(round(
+                    ket_qua["confidence"] * 100, 2
+                ))
+                + "%**"
             )
 
-    with cot4:
+            st.progress(
+                float(ket_qua["confidence"])
+            )
 
-        st.markdown("""
-        <div class="card">
-            <div class="card-title">🤖 Thông tin mô hình</div>
-            <p>Kiến trúc: <strong>CNN</strong></p>
-            <p>Số lớp phân loại: <strong>6</strong></p>
-            <p>Đầu vào: <strong>100 × 100 pixels</strong></p>
-            <p>Phương pháp: <strong>Image Classification</strong></p>
-            <p>Ngưỡng tin cậy: <strong>80%</strong></p>
-        </div>
-        """, unsafe_allow_html=True)
+            # Thong tin OOD
+            st.markdown("**Thông tin kiểm tra OOD**")
 
-else:
+            st.write(
+                "Mahalanobis Distance:",
+                "**" + str(round(
+                    ket_qua["distance"], 4
+                )) + "**"
+            )
 
-    st.markdown("""
-    <div class="card" style="text-align:center;padding:40px;">
-        <div style="font-size:55px;">🍎 🍌 🍇</div>
-        <h3 style="color:#315C43;">
-            Sẵn sàng nhận diện trái cây?
-        </h3>
-        <p style="color:#849187;">
-            Hãy tải lên hình ảnh để Fruit AI bắt đầu phân tích.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+            st.write(
+                "Ngưỡng Mahalanobis:",
+                "**" + str(round(
+                    threshold_mahalanobis, 4
+                )) + "**"
+            )
+
+            if ket_qua["trang_thai"] == "Chap nhan":
+
+                st.caption(
+                    "Ảnh vượt qua các điều kiện kiểm tra."
+                )
+
+            else:
+
+                st.caption(
+                    "Ảnh không đáp ứng đầy đủ điều kiện "
+                    "nhận diện của hệ thống."
+                )
+
 
 # ==========================================
-# 11. FOOTER
+# 9. CHI TIET XAC SUAT 6 LOP
+# ==========================================
+
+if uploaded_file is not None:
+
+    with st.expander("Xem xác suất dự đoán của 6 loại quả"):
+
+        probabilities = ket_qua["probabilities"]
+
+        for i, ten in enumerate(loai_qua):
+
+            probability = float(probabilities[i])
+
+            col_name, col_percent = st.columns([3, 1])
+
+            with col_name:
+                st.write(ten.capitalize())
+
+            with col_percent:
+                st.write(
+                    str(round(probability * 100, 2)) + "%"
+                )
+
+            st.progress(probability)
+
+
+# ==========================================
+# 10. CHAN TRANG
 # ==========================================
 
 st.markdown("""
 <div class="footer">
-    <strong>🍓 Fruit AI</strong><br>
-    Smart Fruit Recognition System<br>
-    Powered by Convolutional Neural Network (CNN)
+    FRUIT AI • CNN + OPEN-SET RECOGNITION + OOD DETECTION
+    <br>
+    Hệ thống hỗ trợ nhận diện 6 loại trái cây
 </div>
 """, unsafe_allow_html=True)
